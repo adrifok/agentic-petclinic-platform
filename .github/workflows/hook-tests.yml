@@ -1,0 +1,36 @@
+# Runs the Claude Code guardrail hook tests (.claude/hooks/tests).
+# A broken hook either blocks everything or lets destroy through, so every
+# change to hooks or their cases must pass here. jq is preinstalled on the runner.
+name: hook-tests
+
+on:
+  pull_request:
+    paths:
+      - ".claude/hooks/**"
+      - ".github/workflows/hook-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".claude/hooks/**"
+      - ".github/workflows/hook-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hook-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hook-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run hook tests
+        run: bash .claude/hooks/tests/run-hook-tests.sh .claude/hooks .claude/hooks/tests/hook-cases.tsv .claude/hooks/tests/mcp-cases.tsv
